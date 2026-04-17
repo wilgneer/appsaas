@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TimeFlow Pro | SaaS</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="dark-theme">
+
+    <div id="authScreen" class="modal-overlay" style="display: flex;">
+        <div class="modal-card auth-card">
+            <div class="brand-center">
+                <div class="logo-dot"></div><span>TimeFlow</span>
+            </div>
+            
+            <div id="loginForm">
+                <h2 class="auth-title">Login</h2>
+                <div class="field"><label>e-mail</label><input type="email" id="loginEmail" required></div>
+                <div class="field">
+                    <label>senha</label>
+                    <div class="pass-wrapper">
+                        <input type="password" id="loginPass" required>
+                        <button type="button" class="btn-eye" onclick="togglePass('loginPass', this)">
+                            <i data-lucide="eye" size="17"></i>
+                        </button>
+                    </div>
+                </div>
+                <button class="btn-submit" onclick="handleLogin()">Entrar</button>
+                <p class="auth-toggle">Novo por aqui? <span onclick="toggleAuth(true)">Crie seu Cadastro</span></p>
+            </div>
+
+            <div id="registerForm" style="display: none;">
+                <h2 class="auth-title">Cadastro</h2>
+                <div class="field"><label>nome e sobrenome</label><input type="text" id="regName" required></div>
+                <div class="field"><label>e-mail</label><input type="email" id="regEmail" required></div>
+                <div class="field"><label>senha</label><input type="password" id="regPass" required></div>
+                <div class="field"><label>confirmar senha</label><input type="password" id="regPassConfirm" required></div>
+                <button class="btn-submit" onclick="handleRegister()">Cadastrar</button>
+                <p class="auth-toggle">Já tem conta? <span onclick="toggleAuth(false)">Fazer Login</span></p>
+            </div>
+
+            <div id="verifyForm" style="display: none; text-align: center;">
+                <i data-lucide="mail" size="48" style="color: var(--accent); margin-bottom: 20px;"></i>
+                <h2>Verifique seu E-mail</h2>
+                <p style="color: #888; margin: 15px 0; font-size: 0.85rem;">Enviamos um link de confirmação. Após clicar nele, você poderá acessar sua conta.</p>
+                <button class="btn-submit btn-secondary" onclick="location.reload()">Já confirmei, ir para Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="appContainer" style="display: none;">
+        <header class="app-header">
+            <div class="brand"><div class="logo-dot"></div><span id="userNameDisplay">TimeFlow</span></div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="openModal()" class="btn-new-timer"><i data-lucide="sparkles" size="16"></i><span>Novo Timer</span></button>
+                <button onclick="logout()" class="btn-close-top" style="position: static; width: 45px;"><i data-lucide="log-out"></i></button>
+            </div>
+        </header>
+
+        <section class="stats-overview">
+            <p>monitores ativos</p>
+            <h2 id="activeCount">0</h2>
+        </section>
+
+        <div id="grid" class="timer-grid"></div>
+
+        <nav class="bottom-nav">
+            <button class="nav-btn active" onclick="closeAllModals()"><i data-lucide="layout-grid"></i><span>Dash</span></button>
+            <button class="nav-btn" onclick="openModal()"><i data-lucide="plus-circle"></i><span>Novo</span></button>
+            <button class="nav-btn" onclick="toggleSettings()"><i data-lucide="settings"></i><span>Ajustes</span></button>
+        </nav>
+    </div>
+
+    <!-- Settings: Backdrop -->
+    <div id="settingsBackdrop" class="settings-backdrop" onclick="toggleSettings()"></div>
+
+    <!-- Settings: Drawer Direito -->
+    <div id="settingsPanel" class="settings-panel">
+
+        <div class="settings-panel-header">
+            <span class="settings-panel-title">Ajustes</span>
+            <button class="settings-close-btn" onclick="toggleSettings()">
+                <i data-lucide="x" size="18"></i>
+            </button>
+        </div>
+
+        <!-- Perfil -->
+        <div class="settings-avatar">
+            <div class="avatar-circle"><i data-lucide="user" size="24"></i></div>
+            <div class="settings-avatar-info">
+                <div class="settings-name-row">
+                    <span id="settingsName" class="settings-name"></span>
+                    <span id="settingsRankBadge" class="settings-rank-badge"></span>
+                </div>
+                <p class="settings-email" id="settingsEmail"></p>
+            </div>
+        </div>
+
+        <!-- Card de Patente -->
+        <div class="settings-section">
+            <p class="settings-label">sua patente</p>
+            <div id="settingsRankCard" class="settings-rank-card">
+                <div class="src-top">
+                    <div class="src-dot-wrap">
+                        <span id="srcDot" class="src-dot"></span>
+                    </div>
+                    <div>
+                        <p id="srcName" class="src-name"></p>
+                        <p id="srcNext" class="src-next"></p>
+                    </div>
+                    <span id="srcDays" class="src-days-badge"></span>
+                </div>
+                <div class="src-bar-track">
+                    <div id="srcBarFill" class="src-bar-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aparência -->
+        <div class="settings-section">
+            <p class="settings-label">aparência</p>
+            <div class="settings-row static">
+                <div class="settings-row-icon yellow"><i data-lucide="sun" size="16"></i></div>
+                <span>Tema Claro</span>
+                <label class="ios-switch" style="margin-left: auto;">
+                    <input type="checkbox" id="themeToggle" onchange="toggleTheme(this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Ferramentas -->
+        <div class="settings-section">
+            <p class="settings-label">ferramentas</p>
+            <button class="settings-row" onclick="openCalendar()">
+                <div class="settings-row-icon danger"><i data-lucide="calendar-heart" size="16"></i></div>
+                <span>Calendário de Recaídas</span>
+                <i data-lucide="chevron-right" size="15" class="settings-chevron"></i>
+            </button>
+        </div>
+
+        <!-- Conta -->
+        <div class="settings-section">
+            <p class="settings-label">conta</p>
+            <button class="settings-row" onclick="handleLogout()">
+                <div class="settings-row-icon danger"><i data-lucide="log-out" size="16"></i></div>
+                <span>Sair da conta</span>
+                <i data-lucide="chevron-right" size="15" class="settings-chevron"></i>
+            </button>
+        </div>
+
+        <!-- Sobre -->
+        <div class="settings-section">
+            <p class="settings-label">sobre</p>
+            <div class="settings-row static">
+                <div class="settings-row-icon blue"><i data-lucide="zap" size="16"></i></div>
+                <span>TimeFlow Pro</span>
+                <span class="settings-value">v1.0</span>
+            </div>
+            <div class="settings-row static" style="margin-top: 6px;">
+                <div class="settings-row-icon"><i data-lucide="shield" size="16"></i></div>
+                <span>Privacidade</span>
+                <i data-lucide="chevron-right" size="15" class="settings-chevron"></i>
+            </div>
+            <div class="settings-row static" style="margin-top: 6px;">
+                <div class="settings-row-icon yellow"><i data-lucide="star" size="16"></i></div>
+                <span>Avaliar o app</span>
+                <i data-lucide="chevron-right" size="15" class="settings-chevron"></i>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal Calendário de Recaídas -->
+    <div id="calendarModal" class="modal-overlay">
+        <div class="modal-card calendar-card">
+            <button class="btn-close-top" onclick="closeCalendar()"><i data-lucide="x"></i></button>
+
+            <div class="calendar-header">
+                <button class="cal-nav-btn" onclick="navCalendar(-1)"><i data-lucide="chevron-left" size="16"></i></button>
+                <div class="cal-header-center">
+                    <h3 id="calendarTitle"></h3>
+                    <p id="calendarSubtitle" class="cal-subtitle"></p>
+                </div>
+                <button class="cal-nav-btn" onclick="navCalendar(1)"><i data-lucide="chevron-right" size="16"></i></button>
+            </div>
+
+            <div class="calendar-weekdays">
+                <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+            </div>
+            <div id="calendarGrid" class="calendar-grid"></div>
+
+            <div id="calendarStats" class="calendar-stats"></div>
+        </div>
+    </div>
+
+    <!-- Modal de Conclusão -->
+    <div id="celebrationModal" class="modal-overlay">
+        <div class="modal-card celebration-card">
+            <div class="celebration-glow"></div>
+            <div class="celebration-emoji">🎉</div>
+            <p class="celebration-eyebrow">Evento Concluído</p>
+            <h2 class="celebration-title" id="celebrationTitle"></h2>
+            <p class="celebration-msg">
+                Você chegou até aqui.<br>
+                Cada segundo contado foi real — e esse momento é seu.<br>
+                <strong>Celebre, você merece.</strong>
+            </p>
+            <button class="btn-submit celebration-btn" onclick="closeCelebration()">
+                <i data-lucide="check" size="17"></i> Incrível!
+            </button>
+        </div>
+    </div>
+
+    <!-- Confirmação de Exclusão -->
+    <div id="deleteConfirm" class="modal-overlay">
+        <div class="modal-card delete-dialog">
+            <div class="delete-dialog-icon"><i data-lucide="trash-2" size="28"></i></div>
+            <h3>Apagar Timer</h3>
+            <p id="deleteDialogName"></p>
+            <div class="delete-dialog-actions">
+                <button class="btn-submit btn-danger-solid" onclick="confirmDelete()">Sim, apagar</button>
+                <button class="btn-cancel" onclick="cancelDelete()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmação de Recaída -->
+    <div id="recaidaConfirm" class="modal-overlay">
+        <div class="modal-card recaida-dialog">
+            <div class="recaida-dialog-emoji">😢</div>
+            <h3 style="margin-bottom: 10px;">Que triste...</h3>
+            <p style="font-size: 0.85rem; color: var(--text-dim); text-align: center; line-height: 1.6;">
+                Que triste que você recaiu,<br>seja forte e aguente firme.
+            </p>
+            <button class="btn-submit btn-danger-solid" style="margin-top: 25px;" onclick="confirmRecaida()">
+                Registrar Recaída
+            </button>
+            <button class="btn-cancel" onclick="cancelRecaida()">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modal" class="modal-overlay">
+        <div class="modal-card" id="timerModalCard" data-mode="backward">
+            <button class="btn-close-top" onclick="closeModal()"><i data-lucide="x"></i></button>
+            <div class="modal-header" style="margin-bottom: 22px;">
+                <p class="modal-eyebrow" id="modalEyebrow">Regressivo</p>
+                <h2>Novo Timer</h2>
+            </div>
+            <form id="timerForm">
+                <div class="field">
+                    <label>nome do evento</label>
+                    <input type="text" id="title" placeholder="ex: Casamento, Viagem..." required>
+                </div>
+                <div class="field">
+                    <label>data e hora</label>
+                    <div class="datetime-wrapper">
+                        <i data-lucide="calendar-days" size="17" class="datetime-icon"></i>
+                        <input type="datetime-local" id="date" required>
+                    </div>
+                </div>
+                <div class="switches-group" id="switchesGroup">
+                    <div class="switch-field">
+                        <div class="switch-label-group">
+                            <i data-lucide="repeat" size="14"></i>
+                            <span>modo: <strong id="modeLabel">regressivo</strong></span>
+                        </div>
+                        <label class="ios-switch"><input type="checkbox" id="modeToggle"><span class="slider"></span></label>
+                    </div>
+                    <div class="switch-field">
+                        <div class="switch-label-group">
+                            <i data-lucide="zap" size="14"></i>
+                            <span>vício?</span>
+                        </div>
+                        <label class="ios-switch"><input type="checkbox" id="vicioToggle"><span class="slider"></span></label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-submit" id="timerSubmitBtn">Salvar Timer</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
